@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
 }
+
+// Clé de publication de l’auteur, hors du projet (créée par tools/creer-cle.ps1), comme pour Still :
+// %USERPROFILE%\.android-keys\andromate.properties (chemin du .jks, alias, mot de passe).
+val signingFile = File(System.getProperty("user.home"), ".android-keys/andromate.properties")
+val signing = Properties().apply { if (signingFile.isFile) signingFile.inputStream().use { load(it) } }
+val hasKey = signing.getProperty("storeFile")?.let { File(it).isFile } == true
+if (!hasKey) logger.warn("Andromate : pas de clé de publication (${signingFile.path}), APK release non signé")
 
 android {
   namespace = "com.example"
@@ -11,24 +20,20 @@ android {
     applicationId = "io.github.deepwaters82.andromate"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "0.9.0"
+    versionCode = 2
+    versionName = "0.9.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
-  // Signature de publication : seulement si une clé est fournie (variables d’environnement
-  // KEYSTORE_PATH, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD). Sans clé, l’APK release n’est pas
-  // signé : c’est ce qu’attend F-Droid, qui signe lui-même.
-  val releaseKeystore = System.getenv("KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
+  // Release signée avec la clé de l’auteur si elle est là ; sans elle, APK non signé (un
+  // F-Droid qui recompile signe lui-même).
   signingConfigs {
-    if (releaseKeystore != null) {
-      create("release") {
-        storeFile = releaseKeystore
-        storePassword = System.getenv("STORE_PASSWORD")
-        keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
-        keyPassword = System.getenv("KEY_PASSWORD")
-      }
+    if (hasKey) create("release") {
+      storeFile = File(signing.getProperty("storeFile"))
+      storePassword = signing.getProperty("storePassword")
+      keyAlias = signing.getProperty("keyAlias")
+      keyPassword = signing.getProperty("keyPassword")
     }
     val debugKeystore = rootProject.file("debug.keystore")
     if (debugKeystore.exists()) {

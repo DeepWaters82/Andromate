@@ -544,6 +544,11 @@ private fun SensorStatusPill(
     }
 }
 
+/**
+ * Carte « à régler » : icône et texte sur toute la largeur, bouton en dessous à droite.
+ * Fond sobre (surface) et icône en couleur d’accent, pour ne pas écraser le texte en colonne
+ * étroite ni crier sur les grands écrans.
+ */
 @Composable
 private fun SetupBanner(
     icon: ImageVector,
@@ -556,33 +561,38 @@ private fun SetupBanner(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.tertiaryContainer
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Column(
+            modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 2.dp)
                 )
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             FilledTonalButton(
                 onClick = onClick,
-                modifier = Modifier.testTag(testTag)
+                modifier = Modifier.align(Alignment.End).testTag(testTag)
             ) {
                 Text(buttonLabel)
             }
@@ -591,121 +601,34 @@ private fun SetupBanner(
 }
 
 @Composable
-private fun BluetoothPermissionBanner(onGrantClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.tertiaryContainer
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Bluetooth,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Accès Bluetooth",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                )
-                Text(
-                    text = "Pour reconnaître vos appareils.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
-                )
-            }
-            FilledTonalButton(
-                onClick = onGrantClick,
-                modifier = Modifier.testTag("automate_bt_permission_button")
-            ) {
-                Text("Autoriser")
-            }
-        }
-    }
-}
+private fun BluetoothPermissionBanner(onGrantClick: () -> Unit) = SetupBanner(
+    icon = Icons.Rounded.Bluetooth,
+    title = "Accès Bluetooth",
+    text = "Pour reconnaître vos appareils.",
+    buttonLabel = "Autoriser",
+    testTag = "automate_bt_permission_button",
+    onClick = onGrantClick
+)
 
 @Composable
-private fun DndPolicyPermissionBanner(onGrantClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.primaryContainer
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.DoNotDisturbOn,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Accès Ne pas déranger",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Text(
-                    text = "Pour Ne pas déranger et Silencieux.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                )
-            }
-            FilledTonalButton(
-                onClick = onGrantClick,
-                modifier = Modifier.testTag("automate_dnd_permission_button")
-            ) {
-                Text("Autoriser")
-            }
-        }
-    }
-}
+private fun DndPolicyPermissionBanner(onGrantClick: () -> Unit) = SetupBanner(
+    icon = Icons.Rounded.DoNotDisturbOn,
+    title = "Accès Ne pas déranger",
+    text = "Pour Ne pas déranger et Silencieux.",
+    buttonLabel = "Autoriser",
+    testTag = "automate_dnd_permission_button",
+    onClick = onGrantClick
+)
 
 @Composable
-private fun LocationPermissionBanner(onGrantClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.MyLocation,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Localisation requise",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Text(
-                    text = "Pour reconnaître le nom du Wi-Fi.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
-                )
-            }
-            FilledTonalButton(
-                onClick = onGrantClick,
-                modifier = Modifier.testTag("automate_location_permission_button")
-            ) {
-                Text("Autoriser")
-            }
-        }
-    }
-}
+private fun LocationPermissionBanner(onGrantClick: () -> Unit) = SetupBanner(
+    icon = Icons.Rounded.MyLocation,
+    title = "Localisation requise",
+    text = "Pour reconnaître le nom du Wi-Fi.",
+    buttonLabel = "Autoriser",
+    testTag = "automate_location_permission_button",
+    onClick = onGrantClick
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

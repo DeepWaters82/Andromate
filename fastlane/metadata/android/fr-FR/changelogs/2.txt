@@ -1,0 +1,1 @@
+Fonctions expérimentales. Routine « Charge atteinte » (son et/ou notification, option une fois par branchement), touche Essential des Nothing, raccourci Always-On, flèche des gestes façon Pixel avec une seule vibration, couleurs plus sobres sur Android 16+, menus remis en ordre.

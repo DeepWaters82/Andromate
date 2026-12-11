@@ -23,6 +23,7 @@ object AutomateSerializer {
                 put("notifyTitle", routine.notifyTitle)
                 put("notifyText", routine.notifyText)
                 put("isMode", routine.isMode)
+                put("oncePerCharge", routine.oncePerCharge)
                 put("lastTriggeredMs", routine.lastTriggeredMs ?: JSONObject.NULL)
                 val actionsArr = JSONArray()
                 routine.actions.forEach { action ->
@@ -104,7 +105,8 @@ object AutomateSerializer {
                         notifyOnRun = notifyOnRun,
                         notifyTitle = obj.optString("notifyTitle", ""),
                         notifyText = notifyText,
-                        isMode = obj.optBoolean("isMode", false)
+                        isMode = obj.optBoolean("isMode", false),
+                        oncePerCharge = obj.optBoolean("oncePerCharge", false)
                     )
                 )
             }

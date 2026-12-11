@@ -26,7 +26,7 @@ object OverlayTheme {
     fun scheme(context: Context, settings: ThemeSettings): ColorScheme {
         val dark = isDark(context, settings)
         return if (settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (dark) calmDynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else {
             paletteColorScheme(settings.fallbackPalette, dark)
         }

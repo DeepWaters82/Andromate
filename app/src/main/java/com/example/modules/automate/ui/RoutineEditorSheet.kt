@@ -144,6 +144,7 @@ fun RoutineEditorSheet(
         )
     }
     var restoreOnEnd by remember(initialRoutine) { mutableStateOf(initialRoutine?.restoreOnEnd ?: true) }
+    var oncePerCharge by remember(initialRoutine) { mutableStateOf(initialRoutine?.oncePerCharge ?: false) }
     var notifyOnRun by remember(initialRoutine) { mutableStateOf(initialRoutine?.notifyOnRun ?: false) }
     var notifyTitle by remember(initialRoutine) { mutableStateOf(initialRoutine?.notifyTitle.orEmpty()) }
     var notifyText by remember(initialRoutine) { mutableStateOf(initialRoutine?.notifyText.orEmpty()) }
@@ -218,7 +219,9 @@ fun RoutineEditorSheet(
                     filterName = value
                     filterLabel = label
                 },
-                onTriggerValueChange = { triggerValue = it }
+                onTriggerValueChange = { triggerValue = it },
+                oncePerCharge = oncePerCharge,
+                onOncePerChargeChange = { oncePerCharge = it }
             )
 
             ActionsSection(
@@ -277,7 +280,8 @@ fun RoutineEditorSheet(
                             notifyOnRun = notifyOnRun,
                             notifyTitle = notifyTitle.trim(),
                             notifyText = notifyText.trim(),
-                            isMode = isMode
+                            isMode = isMode,
+                            oncePerCharge = oncePerCharge
                         )
                         onSave(saved)
                     },
@@ -555,7 +559,9 @@ private fun TriggerSection(
     isMode: Boolean,
     onTriggerChange: (TriggerType) -> Unit,
     onFilterChange: (String, String) -> Unit,
-    onTriggerValueChange: (Int) -> Unit
+    onTriggerValueChange: (Int) -> Unit,
+    oncePerCharge: Boolean = false,
+    onOncePerChargeChange: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     var showAppPicker by remember { mutableStateOf(false) }
@@ -631,7 +637,7 @@ private fun TriggerSection(
                 )
                 if (triggerType == TriggerType.CHARGE_REACHED) {
                     Text(
-                        text = "Une fois par charge, si elle commence sous ce niveau. Ajoutez un son, une notification, ou les deux.",
+                        text = "Quand la charge, commencée sous ce niveau, l’atteint. Ajoutez un son, une notification, ou les deux.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -643,6 +649,15 @@ private fun TriggerSection(
                     steps = 18,
                     modifier = Modifier.testTag("editor_battery_slider")
                 )
+                if (triggerType == TriggerType.CHARGE_REACHED) {
+                    OptionSwitchRow(
+                        title = "Une seule fois par branchement",
+                        subtitle = "Pas de nouveau son si le niveau redescend puis revient sans débrancher",
+                        checked = oncePerCharge,
+                        testTag = "editor_once_per_charge",
+                        onCheckedChange = onOncePerChargeChange
+                    )
+                }
             }
 
             TriggerCategory.APP -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

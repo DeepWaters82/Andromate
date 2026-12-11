@@ -1,0 +1,1 @@
+Experimental features. "Charge reached" routine (sound and/or notification, once per plug-in option), Nothing Essential Key, Always-On shortcut, Pixel-style gesture arrow with a single vibration, calmer colours on Android 16+, tidier menus.

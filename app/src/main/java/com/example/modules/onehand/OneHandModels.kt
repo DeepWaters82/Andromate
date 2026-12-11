@@ -429,6 +429,21 @@ data class HandleConfig(
     }
 }
 
+/**
+ * Sens de la flèche des gestes. Le Retour d’Android (Pixel…) la tourne vers le bord d’où vient
+ * le doigt ; celui de Nothing OS la tourne vers l’intérieur, dans le sens du doigt.
+ */
+enum class ArrowDirection(val label: String, val selectable: Boolean = true) {
+    /** Par défaut : dans le sens du doigt, vers l’intérieur de l’écran. */
+    AUTO("Dans le sens du doigt"),
+    TOWARD_EDGE("Vers le bord (comme le Pixel)"),
+    /** Ancienne valeur, identique à AUTO ; gardée pour les réglages déjà enregistrés. */
+    INWARD("Dans le sens du doigt", selectable = false);
+
+    /** Vrai si la flèche pointe vers l’intérieur de l’écran. */
+    fun pointsInward(): Boolean = this != TOWARD_EDGE
+}
+
 data class OneHandConfig(
     val masterEnabled: Boolean = true,
     val longSwipeEnabled: Boolean = true,
@@ -439,6 +454,8 @@ data class OneHandConfig(
     val showGestureLabel: Boolean = false,
     /** Icône de l’action dans la flèche une fois le geste validé (sinon flèche seule, comme Android). */
     val showGestureIcon: Boolean = true,
+    /** Sens de la flèche des gestes ; Automatique suit le Retour du système du téléphone. */
+    val arrowDirection: ArrowDirection = ArrowDirection.AUTO,
     val triggerDistanceDp: Float = 54f,
     val longTriggerDistanceDp: Float = 126f,
     val leftHandle: HandleConfig = HandleConfig(),

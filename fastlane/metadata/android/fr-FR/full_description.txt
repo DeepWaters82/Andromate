@@ -1,5 +1,7 @@
 <p>Suite d’outils modulaires pour Android, en Material You. Chaque module s’active à part depuis le hub. L’interface est en français.</p>
 
+<p><b>Fonctions expérimentales.</b> Andromate s’appuie sur des réglages et des écrans du système qui changent d’un fabricant à l’autre : selon le téléphone, certaines fonctions peuvent mal marcher ou évoluer d’une version à l’autre. La page Compatibilité indique ce qui fonctionne sur le vôtre.</p>
+
 <ul>
 <li><b>Une Main +</b> : poignées sur les bords de l’écran, gestes (retour, accueil, notifications, capture…) et menu d’outils avec bascules (Wi-Fi, Bluetooth, données, point d’accès, mode avion, Ne pas déranger, son), applications en plein écran ou en fenêtre, zone audio.</li>
 <li><b>Caféine</b> : garde l’écran allumé, depuis une tuile des réglages rapides.</li>

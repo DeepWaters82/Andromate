@@ -71,6 +71,8 @@ class AutomateMonitorService : Service() {
     private var lastBatteryLevel: Int = -1
     /** Niveau au branchement : « Charge atteinte » ne se lance que si la charge part d’en dessous du seuil. */
     private var chargeStartLevel: Int = -1
+    /** Routines « Charge atteinte » déjà lancées pendant ce branchement (option « une seule fois »). */
+    private val chargeReachedFired = mutableSetOf<String>()
     private val batteryConditionMet = mutableSetOf<String>()
     private val activeAppRoutines = mutableSetOf<String>()
     private var knownEnabledRoutineIds: Set<String>? = null
@@ -360,8 +362,10 @@ class AutomateMonitorService : Service() {
         lastKnownAnyCharging = isCharging
         if (wasAny == false && isCharging) {
             chargeStartLevel = lastBatteryLevel
+            chargeReachedFired.clear()
             dispatchTrigger(TriggerType.CHARGING_STARTED, label)
         } else if (wasAny == true && !isCharging) {
+            chargeReachedFired.clear()
             dispatchTrigger(TriggerType.CHARGING_STOPPED, "")
         }
     }
@@ -378,7 +382,13 @@ class AutomateMonitorService : Service() {
             val wasMet = routine.id in batteryConditionMet
             if (conditionMet && !wasMet) {
                 batteryConditionMet += routine.id
-                if (!silent && routine.enabled) toRun += routine
+                val isChargeReached = routine.triggerType == TriggerType.CHARGE_REACHED
+                // « Une seule fois » : le seuil retrouvé sans débrancher (charge en pause puis reprise) ne relance pas.
+                val alreadyFired = isChargeReached && routine.oncePerCharge && routine.id in chargeReachedFired
+                if (!silent && routine.enabled && !alreadyFired) {
+                    toRun += routine
+                    if (isChargeReached) chargeReachedFired += routine.id
+                }
             } else if (!conditionMet && wasMet) {
                 batteryConditionMet -= routine.id
             }

@@ -110,6 +110,19 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
+            android:name="com.example.sc_aod"
+            android:targetActivity=".modules.shortcuts.ShortcutTrampolineActivity"
+            android:label="Always-On"
+            android:icon="@drawable/ic_sc_aod"
+            android:roundIcon="@drawable/ic_sc_aod"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
             android:name="com.example.sc_wallpaper"
             android:targetActivity=".modules.shortcuts.ShortcutTrampolineActivity"
             android:label="Fond d’écran"

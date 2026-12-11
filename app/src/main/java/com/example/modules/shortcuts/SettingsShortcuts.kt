@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -58,6 +59,10 @@ object SettingsShortcuts {
         SettingsPage("battery_saver", "Économie d’énergie", Icons.Rounded.BatterySaver,
             listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS)),
         SettingsPage("display", "Écran", Icons.Rounded.BrightnessMedium, listOf(Settings.ACTION_DISPLAY_SETTINGS)),
+        // Bascule l’écran toujours allumé si Android le permet (autorisation donnée par adb),
+        // sinon ouvre la page de l’écran de verrouillage où il se règle.
+        SettingsPage("aod", "Always-On", Icons.Rounded.WbTwilight,
+            listOf(TOGGLE_AOD, "android.settings.LOCK_SCREEN_SETTINGS", Settings.ACTION_DISPLAY_SETTINGS)),
         SettingsPage("wallpaper", "Fond d’écran", Icons.Rounded.Wallpaper, listOf(Intent.ACTION_SET_WALLPAPER)),
         SettingsPage("wifi", "Wi-Fi", Icons.Rounded.Wifi, listOf(Settings.ACTION_WIFI_SETTINGS)),
         SettingsPage("bluetooth", "Bluetooth", Icons.Rounded.Bluetooth, listOf(Settings.ACTION_BLUETOOTH_SETTINGS)),
@@ -91,11 +96,41 @@ object SettingsShortcuts {
 
     const val EXTRA_PAGE = "settings_page"
 
+    /** Cible spéciale : bascule l’écran toujours allumé au lieu d’ouvrir une page. */
+    const val TOGGLE_AOD = "toggle:aod"
+    private const val AOD_SETTING = "doze_always_on"
+
     fun find(id: String?): SettingsPage? = pages.firstOrNull { it.id == id }
+
+    /** Vrai si le raccourci Always-On peut basculer le réglage lui-même. */
+    fun canToggleAod(context: Context): Boolean =
+        com.example.modules.automate.AutomateModule.hasWriteSecureSettings(context)
+
+    fun grantSecureSettingsCommand(context: Context): String =
+        "adb shell pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS"
+
+    /** Bascule l’Always-On ; null si Android ne le permet pas (autorisation adb absente). */
+    fun toggleAod(context: Context): Boolean? {
+        if (!canToggleAod(context)) return null
+        val cr = context.contentResolver
+        val on = Settings.Secure.getInt(cr, AOD_SETTING, 0) == 1
+        return runCatching { Settings.Secure.putInt(cr, AOD_SETTING, if (on) 0 else 1) }
+            .getOrDefault(false)
+            .let { ok -> if (ok) !on else null }
+    }
 
     /** Ouvre la page : première cible qui existe sur ce téléphone. */
     fun open(context: Context, page: SettingsPage): Boolean {
         for (target in page.targets) {
+            if (target == TOGGLE_AOD) {
+                val now = toggleAod(context) ?: continue
+                android.widget.Toast.makeText(
+                    context.applicationContext,
+                    if (now) "Always-On activé" else "Always-On désactivé",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                return true
+            }
             val intent = if (target.startsWith("cmp:")) {
                 val (pkg, cls) = target.removePrefix("cmp:").split('/', limit = 2)
                 Intent().setComponent(ComponentName(pkg, cls))

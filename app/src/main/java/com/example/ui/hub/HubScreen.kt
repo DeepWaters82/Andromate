@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.PauseCircle
@@ -111,6 +112,10 @@ fun HubScreen(
         }
 
         item {
+            ExperimentalNotice()
+        }
+
+        item {
             CategoryFilterStrip(
                 selectedCategory = state.selectedCategory,
                 onSelectCategory = onSelectCategory
@@ -137,6 +142,34 @@ fun HubScreen(
 
         item {
             Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+/** Rappel : les fonctions d’Andromate sont expérimentales. */
+@Composable
+private fun ExperimentalNotice() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Science,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary
+            )
+            Text(
+                text = "Fonctions expérimentales : selon le téléphone, certaines peuvent mal fonctionner " +
+                    "ou changer d’une version à l’autre. La page Compatibilité indique ce qui marche ici.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -259,9 +292,13 @@ private fun AdaptiveModuleGrid(
                             com.example.modules.essentialkey.EssentialKeyModule.MODULE_ID -> state.essentialKeyConfig.enabled
                             else -> false
                         }
+                        // Raccourcis et Compatibilité n’ont pas d’état marche/arrêt : pas d’interrupteur.
+                        val toggleable = module.descriptor.id != com.example.modules.shortcuts.ShortcutsModule.MODULE_ID &&
+                            module.descriptor.id != com.example.modules.compat.CompatibilityModule.MODULE_ID
                         ModuleCard(
                             module = module,
                             isEnabled = isEnabled,
+                            toggleable = toggleable,
                             onToggle = { checked -> onToggleModule(module.descriptor.id, checked) },
                             onOpen = { onOpenModule(module) },
                             modifier = Modifier.weight(1f)
@@ -283,7 +320,8 @@ private fun ModuleCard(
     isEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
     onOpen: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    toggleable: Boolean = true
 ) {
     val context = LocalContext.current
     val descriptor = module.descriptor
@@ -350,7 +388,7 @@ private fun ModuleCard(
                                 text = descriptor.title,
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -358,19 +396,20 @@ private fun ModuleCard(
                             text = descriptor.subtitle,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Switch(
-                    checked = isEnabled,
-                    onCheckedChange = onToggle,
-                    modifier = Modifier.testTag("module_toggle_${descriptor.id}")
-                )
+                if (toggleable) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Switch(
+                        checked = isEnabled,
+                        onCheckedChange = onToggle,
+                        modifier = Modifier.testTag("module_toggle_${descriptor.id}")
+                    )
+                }
             }
 
             Row(

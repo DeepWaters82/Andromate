@@ -284,15 +284,17 @@ private fun AccessibilityStatusBanner(
     isEnabled: Boolean,
     onOpenSettings: () -> Unit
 ) {
+    // Actif : carte sobre ; inactif : carte d’erreur. Le bouton passe sous le texte, qui garde
+    // toute la largeur (avant, « Gestes système actifs » se coupait sur trois lignes).
     val containerColor = if (isEnabled) {
-        MaterialTheme.colorScheme.primaryContainer
+        MaterialTheme.colorScheme.surfaceContainerHigh
     } else {
-        MaterialTheme.colorScheme.tertiaryContainer
+        MaterialTheme.colorScheme.errorContainer
     }
     val contentColor = if (isEnabled) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.onSurface
     } else {
-        MaterialTheme.colorScheme.onTertiaryContainer
+        MaterialTheme.colorScheme.onErrorContainer
     }
 
     Surface(
@@ -300,8 +302,8 @@ private fun AccessibilityStatusBanner(
         shape = RoundedCornerShape(24.dp),
         color = containerColor
     ) {
+      Column(modifier = Modifier.padding(start = 18.dp, end = 12.dp, top = 16.dp, bottom = 8.dp)) {
         Row(
-            modifier = Modifier.padding(18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -315,7 +317,7 @@ private fun AccessibilityStatusBanner(
                 Icon(
                     imageVector = if (isEnabled) Icons.Rounded.CheckCircle else Icons.Rounded.AccessibilityNew,
                     contentDescription = null,
-                    tint = contentColor
+                    tint = if (isEnabled) MaterialTheme.colorScheme.primary else contentColor
                 )
             }
 
@@ -337,26 +339,26 @@ private fun AccessibilityStatusBanner(
                         else R.string.accessibility_banner_inactive_body
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = contentColor.copy(alpha = 0.9f)
+                    color = contentColor.copy(alpha = 0.8f)
                 )
             }
-
-            if (!isEnabled) {
-                Button(
-                    onClick = onOpenSettings,
-                    modifier = Modifier.testTag("enable_accessibility_button")
-                ) {
-                    Text(stringResource(R.string.accessibility_banner_inactive_cta))
-                }
-            } else {
-                TextButton(
-                    onClick = onOpenSettings,
-                    modifier = Modifier.testTag("open_accessibility_settings_button")
-                ) {
-                    Text("Réglages", color = contentColor)
-                }
+        }
+        if (!isEnabled) {
+            Button(
+                onClick = onOpenSettings,
+                modifier = Modifier.align(Alignment.End).testTag("enable_accessibility_button")
+            ) {
+                Text(stringResource(R.string.accessibility_banner_inactive_cta))
+            }
+        } else {
+            TextButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.align(Alignment.End).testTag("open_accessibility_settings_button")
+            ) {
+                Text("Réglages d’accessibilité")
             }
         }
+      }
     }
 }
 
@@ -388,7 +390,8 @@ private fun HandleSideSelectorCard(
                         ),
                         modifier = Modifier.testTag("segment_side_${side.name.lowercase()}")
                     ) {
-                        Text(side.label)
+                        // « Gauche » / « Droite » : tient sur une ligne même en grand affichage.
+                        Text(side.shortLabel, maxLines = 1)
                     }
                 }
             }
@@ -441,7 +444,8 @@ private fun GestureMappingsSection(
                 Text(
                     text = "Actions des gestes (${side.shortLabel})",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
                 if (syncHandles) {
                     Surface(
@@ -452,6 +456,8 @@ private fun GestureMappingsSection(
                             text = "G ↔ D",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -1215,6 +1221,24 @@ private fun AdvancedBehaviorCard(
                     onUpdateConfig { it.copy(showGestureIcon = checked) }
                 }
             )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Sens de la flèche", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Le Retour du Pixel tourne sa flèche vers le bord ; celui de Nothing, dans le sens du doigt.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.example.modules.onehand.ArrowDirection.entries.filter { it.selectable }.forEach { dir ->
+                        FilterChip(
+                            selected = config.arrowDirection.pointsInward() == dir.pointsInward(),
+                            onClick = { onUpdateConfig { it.copy(arrowDirection = dir) } },
+                            label = { Text(dir.label) }
+                        )
+                    }
+                }
+            }
 
             SwitchSettingRow(
                 title = "Afficher le nom de l'action",

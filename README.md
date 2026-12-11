@@ -16,6 +16,29 @@ depuis le hub.
 
 L’interface est en français.
 
+> **Fonctions expérimentales.** Andromate s’appuie sur des réglages et des écrans du système
+> qui changent d’un fabricant à l’autre (Nothing, Pixel, Samsung, Motorola…) : selon le
+> téléphone, certaines fonctions peuvent mal marcher ou changer d’une version à l’autre.
+> La page **Compatibilité** de l’appli indique ce qui fonctionne sur le vôtre.
+
+## Installation
+
+- **F-Droid** (mises à jour automatiques) : Andromate est dans le même dépôt que
+  [Still](https://github.com/DeepWaters82/Still). Dans F-Droid, Réglages › Dépôts › **+**,
+  coller l’adresse ci-dessous (ou l’ouvrir sur le téléphone), puis chercher Andromate :
+  `https://deepwaters82.github.io/Still/repo?fingerprint=BA48D774196C0C67E27DDC17EAAD0447BCB0E9DF7DEE97B56AC3B19058BA8ED1`
+- **Obtainium** : ajouter `https://github.com/DeepWaters82/Andromate` ;
+- ou télécharger le dernier APK dans les [Releases](https://github.com/DeepWaters82/Andromate/releases).
+
+Android 7 ou plus récent. Play Protect peut avertir à l’installation (appli inconnue qui
+demande l’accessibilité) : « Plus de détails » › « Installer quand même ». Pour le service
+d’accessibilité et l’accès aux notifications, Android peut demander d’abord : Infos sur
+l’appli › ⋮ › **Autoriser les paramètres restreints**.
+
+**Signature** : depuis la 0.9.1, les APK sont signés avec la clé d’Andromate. Empreinte
+SHA-256 du certificat : `d2:14:24:b5:2f:6c:40:14:e8:7a:05:54:06:6b:81:54:06:a5:24:72:ab:b0:ce:62:b5:65:37:b3:b3:18:f5:a6`. Les APK de test précédents (signés avec une
+clé de débogage, ou d’identifiant `com.aistudio…`) sont des applis à part : les désinstaller.
+
 ## Autorisations
 
 Andromate ne se connecte à aucun serveur : il n’a pas l’autorisation Internet.
@@ -53,8 +76,8 @@ JDK 21 et SDK Android (API 36).
 ./gradlew assembleRelease
 ```
 
-L’APK release n’est signé que si une clé est fournie par les variables d’environnement
-`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_ALIAS` et `KEY_PASSWORD`.
+L’APK release est signé avec la clé de l’auteur si `%USERPROFILE%\.android-keys\andromate.properties`
+existe (créé par `tools/creer-cle.ps1`) ; sinon il n’est pas signé.
 
 ## Licence
 

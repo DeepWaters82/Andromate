@@ -1,5 +1,7 @@
 <p>A modular Material You toolbox for Android. Each module is turned on separately from the hub. The interface is in French.</p>
 
+<p><b>Experimental features.</b> Andromate relies on system settings and screens that differ from one manufacturer to another: depending on the phone, some features may not work well or may change between versions. The Compatibilité page shows what works on yours.</p>
+
 <ul>
 <li><b>Une Main +</b> (one hand): edge handles with gestures (back, home, notifications, screenshot…) and a tools menu with toggles (Wi-Fi, Bluetooth, mobile data, hotspot, airplane mode, Do Not Disturb, sound), apps in full screen or in a window, and a media zone.</li>
 <li><b>Caféine</b>: keeps the screen on, from a quick settings tile.</li>

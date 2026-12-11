@@ -31,6 +31,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +48,10 @@ import com.example.ui.MainUiState
 fun ShortcutsScreen(state: MainUiState, onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     val canPin = remember { SettingsShortcuts.canPin(context) }
+    // Relu au retour sur la page : l’autorisation peut avoir été donnée depuis le PC entre-temps.
+    var refresh by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { refresh++ }
+    val canToggleAod = remember(refresh) { SettingsShortcuts.canToggleAod(context) }
     val appIcons = remember {
         androidx.compose.runtime.mutableStateMapOf<String, Boolean>().apply {
             SettingsShortcuts.pages.forEach { put(it.id, SettingsShortcuts.isAppIconEnabled(context, it)) }
@@ -83,12 +90,12 @@ fun ShortcutsScreen(state: MainUiState, onNavigateBack: () -> Unit) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             "Interrupteur : la page apparaît dans le tiroir d’applis comme une application. " +
-                                "Fais-la glisser sur l’écran d’accueil : sans petit logo, compatible icônes thématiques et packs d’icônes.",
+                                "Faites-la glisser sur l’écran d’accueil : sans petit logo, compatible icônes thématiques et packs d’icônes.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                         Text(
-                            "Bouton écran d’accueil : raccourci épinglé directement (le lanceur y ajoute le petit logo d’Andromate).",
+                            "Épingler : raccourci posé directement sur l’écran d’accueil (le lanceur y ajoute le petit logo d’Andromate).",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -106,6 +113,39 @@ fun ShortcutsScreen(state: MainUiState, onNavigateBack: () -> Unit) {
                     }
                 }
             }
+            if (!canToggleAod) {
+                item {
+                    val command = remember { SettingsShortcuts.grantSecureSettingsCommand(context) }
+                    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "Always-On : Android ne laisse pas une appli changer ce réglage sans autorisation. " +
+                                    "En attendant, le raccourci ouvre la page de l’écran de verrouillage. Pour qu’il bascule " +
+                                    "directement l’Always-On, lancez une fois depuis un PC (débogage USB activé) :",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
+                                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        command,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1f).padding(vertical = 10.dp)
+                                    )
+                                    IconButton(onClick = {
+                                        context.getSystemService(android.content.ClipboardManager::class.java)
+                                            ?.setPrimaryClip(android.content.ClipData.newPlainText("Commande adb", command))
+                                        Toast.makeText(context, "Commande copiée", Toast.LENGTH_SHORT).show()
+                                    }) {
+                                        Icon(Icons.Rounded.ContentCopy, contentDescription = "Copier la commande")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             items(SettingsShortcuts.pages, key = { it.id }) { page ->
                 Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(
@@ -120,19 +160,29 @@ fun ShortcutsScreen(state: MainUiState, onNavigateBack: () -> Unit) {
                         ) {
                             Icon(page.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
-                        Text(page.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { SettingsShortcuts.open(context, page) }) {
-                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Ouvrir")
-                        }
-                        IconButton(
-                            enabled = canPin,
-                            onClick = {
-                                if (!SettingsShortcuts.pin(context, page, state.themeSettings)) {
-                                    Toast.makeText(context, "Raccourci refusé par le lanceur", Toast.LENGTH_SHORT).show()
+                        // Nom sur toute la largeur, actions en dessous : sur un écran étroit ou un grand
+                        // affichage, le nom n’est plus coupé lettre par lettre.
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(page.label, style = MaterialTheme.typography.bodyLarge)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                androidx.compose.material3.TextButton(
+                                    onClick = { SettingsShortcuts.open(context, page) },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                ) {
+                                    Text(maxLines = 1, text = if (page.targets.firstOrNull() == SettingsShortcuts.TOGGLE_AOD) "Basculer" else "Ouvrir")
+                                }
+                                androidx.compose.material3.TextButton(
+                                    enabled = canPin,
+                                    onClick = {
+                                        if (!SettingsShortcuts.pin(context, page, state.themeSettings)) {
+                                            Toast.makeText(context, "Raccourci refusé par le lanceur", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                ) {
+                                    Text("Épingler", maxLines = 1)
                                 }
                             }
-                        ) {
-                            Icon(Icons.Rounded.AddToHomeScreen, contentDescription = "Épingler sur l’écran d’accueil")
                         }
                         androidx.compose.material3.Switch(
                             checked = appIcons[page.id] == true,

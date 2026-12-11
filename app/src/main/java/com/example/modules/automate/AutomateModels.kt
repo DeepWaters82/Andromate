@@ -305,7 +305,9 @@ data class AutomationRoutine(
      * Mode (comme sur One UI) : un seul actif à la fois, activé à la main ou par un déclencheur,
      * réglages rétablis à l’arrêt et icône dans la barre d’état.
      */
-    val isMode: Boolean = false
+    val isMode: Boolean = false,
+    /** « Charge atteinte » : une seule fois tant que le chargeur reste branché, même si le niveau redescend puis remonte. */
+    val oncePerCharge: Boolean = false
 ) {
     /** Déclencheur automatique réel (un mode « Manuel » n’en a pas). */
     val hasAutoTrigger: Boolean get() = triggerType != TriggerType.MANUAL

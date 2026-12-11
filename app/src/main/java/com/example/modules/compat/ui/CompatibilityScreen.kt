@@ -163,19 +163,23 @@ private fun CheckRow(check: CompatCheck) {
         CheckStatus.FAIL -> Icons.Rounded.Error to MaterialTheme.colorScheme.error
         CheckStatus.UNKNOWN -> Icons.Rounded.HelpOutline to MaterialTheme.colorScheme.outline
     }
+    // Texte sur toute la largeur ; le bouton de correction passe dessous, à droite.
     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(icon, contentDescription = null, tint = tint)
-            Column(Modifier.weight(1f)) {
-                Text(check.title, style = MaterialTheme.typography.bodyLarge)
-                Text(check.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 6.dp)) {
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(top = 2.dp))
+                Column(Modifier.weight(1f).padding(bottom = 4.dp)) {
+                    Text(check.title, style = MaterialTheme.typography.bodyLarge)
+                    Text(check.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             if (check.status != CheckStatus.OK && check.fix != null && check.fixLabel != null) {
-                TextButton(onClick = { check.fix.invoke(context) }) { Text(check.fixLabel) }
+                TextButton(onClick = { check.fix.invoke(context) }, modifier = Modifier.align(Alignment.End)) {
+                    Text(check.fixLabel)
+                }
             }
         }
     }

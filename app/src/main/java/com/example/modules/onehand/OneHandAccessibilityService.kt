@@ -511,13 +511,14 @@ class OneHandAccessibilityService : AccessibilityService() {
                         anchorYScreen = touchYInScreen,
                         gesture = gesture,
                         showLabel = currentConfig.showGestureLabel,
-                        showIcon = currentConfig.showGestureIcon
+                        showIcon = currentConfig.showGestureIcon,
+                        inward = currentConfig.arrowDirection.pointsInward()
                     )
                 },
                 onSwipeEnd = { gesture ->
                     feedbackOverlayView?.clearGesture()
+                    // Pas de vibration ici : elle a déjà eu lieu quand le geste est devenu valide.
                     if (gesture != null && gesture.isReady && gesture.action != GestureAction.NONE) {
-                        performHaptic(isLong = gesture.length == SwipeLength.LONG)
                         runToolWithFeedback(gesture.action)
                     }
                 },
@@ -1885,15 +1886,12 @@ class OneHandAccessibilityService : AccessibilityService() {
                     )
                     lastEvaluated = evaluated
 
+                    // Un seul retour haptique par geste : quand il devient valide pour la première fois.
+                    // Le passage en glissement long, les allers-retours et le lâcher n’en redonnent pas
+                    // (la capsule se remplit pour montrer le glissement long).
                     if (evaluated.isReady && !wasReady && evaluated.action != GestureAction.NONE) {
                         wasReady = true
-                        onThresholdCrossed(false)
-                    }
-                    if (evaluated.length == SwipeLength.LONG && !wasLong && evaluated.action != GestureAction.NONE) {
-                        wasLong = true
-                        onThresholdCrossed(true)
-                    } else if (evaluated.length == SwipeLength.SHORT && wasLong) {
-                        wasLong = false
+                        onThresholdCrossed(evaluated.length == SwipeLength.LONG)
                     }
 
                     // Comme la flèche Retour d’Android, le retour visuel suit le doigt.
@@ -1953,7 +1951,43 @@ class OneHandAccessibilityService : AccessibilityService() {
             visibility = GONE
         }
 
-        fun updateGesture(side: HandleSide, anchorYScreen: Float, gesture: EvaluatedGesture, showLabel: Boolean, showIcon: Boolean) {
+        private var arrowInward = false
+
+        /**
+         * Couleurs de la flèche Retour d’un Pixel (relevées sur Android 17) : avant validation,
+         * fond « secondary container » et flèche claire ; geste validé, fond clair (accent 50)
+         * et flèche foncée (accent 600). Avant Android 12 : couleurs du thème.
+         * @return couleur du fond, couleur de la flèche
+         */
+        private fun systemArrowColors(c: com.example.ui.theme.OverlayTheme.Colors, active: Boolean): Pair<Int, Int> {
+            val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            return when {
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.S ->
+                    if (active) c.primary to c.onPrimary else c.secondaryContainer to c.onSecondaryContainer
+                active ->
+                    context.getColor(android.R.color.system_accent1_50) to context.getColor(android.R.color.system_accent1_600)
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> if (night) {
+                    context.getColor(android.R.color.system_secondary_container_dark) to
+                        context.getColor(android.R.color.system_on_secondary_container_dark)
+                } else {
+                    context.getColor(android.R.color.system_secondary_container_light) to
+                        context.getColor(android.R.color.system_on_secondary_container_light)
+                }
+                night -> context.getColor(android.R.color.system_accent2_600) to context.getColor(android.R.color.system_accent2_50)
+                else -> context.getColor(android.R.color.system_accent2_100) to context.getColor(android.R.color.system_accent2_900)
+            }
+        }
+
+        fun updateGesture(
+            side: HandleSide,
+            anchorYScreen: Float,
+            gesture: EvaluatedGesture,
+            showLabel: Boolean,
+            showIcon: Boolean,
+            inward: Boolean
+        ) {
+            arrowInward = inward
             activeSide = side
             anchorY = anchorYScreen
             currentGesture = gesture
@@ -2001,57 +2035,62 @@ class OneHandAccessibilityService : AccessibilityService() {
             val isLong = gesture.length == SwipeLength.LONG
             val ready = gesture.isReady && gesture.action != GestureAction.NONE
 
-            // Capsule : s’allonge avec le doigt (comme le Retour système), un peu plus en long.
-            val height = 44f * d
-            val target = (12f * d + 44f * d * progress.coerceAtMost(1f)) + if (isLong) 14f * d else 0f
+            // Rond plein comme le Retour d’Android (Pixel) : 48 dp, à 17 dp du bord une fois sorti.
+            // Il glisse depuis le bord avec le doigt, puis se pose ; petit rebond à la validation.
+            val p = progress.coerceAtMost(1f)
+            val popScale = 1f + 0.10f * kotlin.math.sin(Math.PI * pop).toFloat()
+            val longScale = if (ready && isLong) 1.12f else 1f
+            val diameter = 48f * d * (0.82f + 0.18f * p) * popScale * longScale
+            val restCenter = 17f * d + 24f * d
+            val target = -diameter / 2f + (restCenter + diameter / 2f) * p
             smoothWidth = if (smoothWidth == 0f) target else smoothWidth + (target - smoothWidth) * 0.45f
-            val popScale = 1f + 0.12f * kotlin.math.sin(Math.PI * pop).toFloat()
-            val w = smoothWidth * popScale
-            val h = height * popScale
-            val margin = 6f * d * progress.coerceAtMost(1f)
-            val cy = anchorY.coerceIn(h, (this.height - h).coerceAtLeast(h))
-            if (side == HandleSide.LEFT) rect.set(margin, cy - h / 2f, margin + w, cy + h / 2f)
-            else rect.set(width - margin - w, cy - h / 2f, width - margin, cy + h / 2f)
+            val fromEdge = smoothWidth
+            val cy = anchorY.coerceIn(diameter, (this.height - diameter).coerceAtLeast(diameter))
+            val cxCircle = if (side == HandleSide.LEFT) fromEdge else width - fromEdge
+            rect.set(cxCircle - diameter / 2f, cy - diameter / 2f, cxCircle + diameter / 2f, cy + diameter / 2f)
 
-            // Couleurs de la flèche Retour d’Android : fond « secondaire », flèche contrastée.
-            val filled = ready && isLong
-            fillPaint.color = if (filled) c.primary else c.secondaryContainer
-            fillPaint.alpha = if (ready) 255 else (170 + 85 * progress.coerceAtMost(1f)).toInt().coerceAtMost(250)
-            shadowPaint.color = Color.argb(if (c.dark) 90 else 40, 0, 0, 0)
-            canvas.drawRoundRect(rect.left, rect.top + 2f * d, rect.right, rect.bottom + 2f * d, h / 2f, h / 2f, shadowPaint)
-            canvas.drawRoundRect(rect, h / 2f, h / 2f, fillPaint)
+            // Couleurs du Retour système : foncé tant que le geste n’est pas validé, clair ensuite.
+            // Glissement long (absent du Pixel) : même rond clair, un peu plus grand.
+            val (bgColor, contentColor) = systemArrowColors(c, active = ready)
+            fillPaint.color = bgColor
+            fillPaint.alpha = if (ready) 255 else (150 + 105 * p).toInt().coerceAtMost(255)
+            shadowPaint.color = Color.argb(if (c.dark) 70 else 30, 0, 0, 0)
+            canvas.drawCircle(rect.centerX(), rect.centerY() + 1.5f * d, diameter / 2f, shadowPaint)
+            canvas.drawCircle(rect.centerX(), rect.centerY(), diameter / 2f, fillPaint)
 
-            val contentColor = if (filled) c.onPrimary else c.onSecondaryContainer
             val cx = rect.centerX()
-            if (showIcon && ready && rect.width() >= 30f * d) {
+            if (showIcon && ready) {
                 // Geste validé : icône de l’action.
                 val size = (22f * d * popScale).toInt()
                 val bmp = icon(gesture.action, (22f * d).toInt(), contentColor)
                 bitmapPaint.alpha = 255
                 canvas.drawBitmap(bmp, null, RectF(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f), bitmapPaint)
             } else {
-                // Chevron « < » tourné vers le bord comme la flèche Retour d’Android,
-                // incliné vers le haut ou le bas pour les gestes en diagonale.
+                // Chevron du système : 21 dp de haut, trait de 3,5 dp aux bouts carrés. Vers le bord
+                // (Pixel) ou vers l’intérieur (Nothing) selon le réglage ; incliné en diagonale.
+                val towardEdge = !arrowInward
                 val angle = when (side) {
                     HandleSide.LEFT -> when (gesture.direction) {
-                        SwipeDirection.HORIZONTAL -> 180f
-                        SwipeDirection.DIAGONAL_UP -> -135f
-                        SwipeDirection.DIAGONAL_DOWN -> 135f
+                        SwipeDirection.HORIZONTAL -> if (towardEdge) 180f else 0f
+                        SwipeDirection.DIAGONAL_UP -> if (towardEdge) -135f else -45f
+                        SwipeDirection.DIAGONAL_DOWN -> if (towardEdge) 135f else 45f
                     }
                     HandleSide.RIGHT -> when (gesture.direction) {
-                        SwipeDirection.HORIZONTAL -> 0f
-                        SwipeDirection.DIAGONAL_UP -> -45f
-                        SwipeDirection.DIAGONAL_DOWN -> 45f
+                        SwipeDirection.HORIZONTAL -> if (towardEdge) 0f else 180f
+                        SwipeDirection.DIAGONAL_UP -> if (towardEdge) -45f else -135f
+                        SwipeDirection.DIAGONAL_DOWN -> if (towardEdge) 45f else 135f
                     }
                 }
-                // Chevron qui s’étire avec le glissement, comme la flèche Retour système.
-                val s = (5f + 3.5f * progress.coerceAtMost(1f)) * d
-                chevronPaint.strokeWidth = (2.4f + 0.6f * progress.coerceAtMost(1f)) * d
+                val half = 10.5f * d
+                val depth = 9.5f * d
+                chevronPaint.strokeWidth = 3.5f * d
+                chevronPaint.strokeCap = Paint.Cap.SQUARE
+                chevronPaint.strokeJoin = Paint.Join.MITER
                 chevronPaint.color = contentColor
                 chevron.reset()
-                chevron.moveTo(-s * 0.5f, -s)
-                chevron.lineTo(s * 0.5f, 0f)
-                chevron.lineTo(-s * 0.5f, s)
+                chevron.moveTo(-depth / 2f, -half)
+                chevron.lineTo(depth / 2f, 0f)
+                chevron.lineTo(-depth / 2f, half)
                 canvas.save()
                 canvas.translate(cx, cy)
                 canvas.rotate(angle)

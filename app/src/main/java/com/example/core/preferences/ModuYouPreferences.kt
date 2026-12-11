@@ -75,6 +75,7 @@ class ModuYouPreferences private constructor(private val context: Context) {
         val OH_SYNC_HANDLES = booleanPreferencesKey("oh_sync_handles")
         val OH_SHOW_GESTURE_LABEL = booleanPreferencesKey("oh_show_gesture_label")
         val OH_SHOW_GESTURE_ICON = booleanPreferencesKey("oh_show_gesture_icon")
+        val OH_ARROW_DIRECTION = stringPreferencesKey("oh_arrow_direction")
         val OH_TRIGGER_DISTANCE = floatPreferencesKey("oh_trigger_distance")
         val OH_LONG_TRIGGER_DISTANCE = floatPreferencesKey("oh_long_trigger_distance")
         val OH_TOOLS_HIDDEN = stringPreferencesKey("oh_tools_hidden")
@@ -230,6 +231,7 @@ class ModuYouPreferences private constructor(private val context: Context) {
             syncHandles = syncHandles,
             showGestureLabel = prefs[Keys.OH_SHOW_GESTURE_LABEL] ?: defaults.showGestureLabel,
             showGestureIcon = prefs[Keys.OH_SHOW_GESTURE_ICON] ?: defaults.showGestureIcon,
+            arrowDirection = parseEnum(prefs[Keys.OH_ARROW_DIRECTION], defaults.arrowDirection),
             triggerDistanceDp = prefs[Keys.OH_TRIGGER_DISTANCE] ?: defaults.triggerDistanceDp,
             longTriggerDistanceDp = prefs[Keys.OH_LONG_TRIGGER_DISTANCE] ?: defaults.longTriggerDistanceDp,
             leftHandle = left,
@@ -335,6 +337,7 @@ class ModuYouPreferences private constructor(private val context: Context) {
             prefs[Keys.OH_SYNC_HANDLES] = config.syncHandles
             prefs[Keys.OH_SHOW_GESTURE_LABEL] = config.showGestureLabel
             prefs[Keys.OH_SHOW_GESTURE_ICON] = config.showGestureIcon
+            prefs[Keys.OH_ARROW_DIRECTION] = config.arrowDirection.name
             prefs[Keys.OH_TRIGGER_DISTANCE] = config.triggerDistanceDp
             prefs[Keys.OH_LONG_TRIGGER_DISTANCE] = config.longTriggerDistanceDp
             prefs[Keys.OH_TOOLS_HIDDEN] = config.tools.encodeHidden()
